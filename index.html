@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Super Squad Bros — 100 Levels</title>
 <style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; color: #fff; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
-  #app { position: relative; width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  canvas { width: 100%; height: 100%; display: block; background: #38bdf8; }
+  #app { position: relative; width: 100vw; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  canvas { width: 100%; height: 100%; display: block; background: #38bdf8; touch-action: none; }
 
   /* Menu Overlay */
-  .overlay { position: absolute; inset: 0; background: linear-gradient(180deg, #0f172a, #1e1b4b, #311042); display: flex; flex-direction: column; padding: 12px 16px; justify-content: space-between; z-index: 20; overflow-y: auto; }
+  .overlay { position: absolute; inset: 0; background: linear-gradient(180deg, #0f172a, #1e1b4b, #311042); display: flex; flex-direction: column; padding: 12px 14px; justify-content: space-between; z-index: 20; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   .hidden { display: none !important; }
   .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   .title { font-size: clamp(18px, 3vw, 26px); font-weight: 900; color: #facc15; letter-spacing: 1px; }
   .subtitle { font-size: 12px; color: #cbd5e1; }
   .cards { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; flex: 1; align-items: stretch; }
-  @media (max-width: 720px) { .cards { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }
+  @media (max-width: 720px) { .cards { grid-template-columns: repeat(2, 1fr); flex: 0 0 auto; } }
   .card { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; cursor: pointer; transition: 0.15s; }
   .card.selected { background: rgba(250,204,21,0.16); border-color: #facc15; transform: translateY(-2px); }
   .card img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2.5px solid #facc15; }
@@ -40,16 +40,16 @@
   .stat { font-size: 12px; font-weight: 800; }
 
   /* Touch Controls */
-  .controls { position: absolute; bottom: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
-  .ctrl-row { display: flex; gap: 12px; pointer-events: auto; }
-  .pad-btn { width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.22); color: #fff; font-size: 20px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
-  .pad-btn.power { width: 64px; height: 64px; font-size: 11px; }
-  .pad-btn.jump { width: 70px; height: 70px; background: rgba(245,158,11,0.88); font-size: 12px; }
+  .controls { position: absolute; bottom: 16px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
+  .ctrl-row { display: flex; gap: 10px; pointer-events: auto; }
+  .pad-btn { width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.6); background: rgba(15,23,42,0.55); color: #fff; font-size: 20px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; touch-action: none; }
+  .pad-btn.power { width: 66px; height: 66px; font-size: 11px; }
+  .pad-btn.jump { width: 72px; height: 72px; background: rgba(245,158,11,0.9); font-size: 12px; }
 
   /* Modal */
   .modal { position: absolute; inset: 0; background: rgba(2,6,23,0.84); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
   .modal-box { background: #0f172a; border: 2px solid #facc15; border-radius: 20px; padding: 18px; max-width: 480px; width: 100%; text-align: center; }
-  .lvl-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 240px; overflow-y: auto; margin: 12px 0; }
+  .lvl-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; margin: 12px 0; }
   .lvl-cell { padding: 8px 4px; border-radius: 8px; background: rgba(255,255,255,0.1); font-weight: 800; font-size: 12px; cursor: pointer; }
   .lvl-cell.boss { background: rgba(124,58,237,0.55); }
   .lvl-cell.active { background: #facc15; color: #000; }
@@ -560,14 +560,24 @@ function update(dt, viewW) {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+function getScale(W, H) {
+  const worldH = ROWS * TS;
+  // In portrait phones, ensure at least ~12.5 tiles are visible horizontally
+  return W < H ? Math.min(H / worldH, W / (TS * 12.5)) : H / worldH;
+}
+
 function draw() {
   const W = canvas.width, H = canvas.height;
-  const worldH = ROWS * TS, s = H / worldH, viewW = W / s;
+  const s = getScale(W, H), viewW = W / s;
   const th = level.theme;
 
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, th.sky1); grad.addColorStop(1, th.sky2);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // Anchor world to bottom on portrait phones
+  const yOffset = Math.max(0, H - ROWS * TS * s);
+  ctx.save();
+  ctx.translate(0, yOffset);
 
   // Hills & Clouds
   ctx.fillStyle = th.hill; ctx.globalAlpha = 0.4;
@@ -707,6 +717,7 @@ function draw() {
     ctx.fillStyle = ft.color; ctx.fillText(ft.text, (ft.x-camX)*s, ft.y*s);
   }
   ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Update HUD
   document.getElementById('hudLvl').textContent = `LVL ${level.idx}`;
@@ -812,17 +823,26 @@ document.getElementById('openLvlPicker').onclick = () => {
 };
 document.getElementById('closeLvlModal').onclick = () => document.getElementById('lvlModal').classList.add('hidden');
 
-// Touch & Keyboard bindings
+// Touch & Keyboard bindings (supports both touch and pointer events reliably on mobile)
 const bindHold = (id, key) => {
   const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[key] = true; });
-  el.addEventListener('pointerup', () => keys[key] = false);
-  el.addEventListener('pointercancel', () => keys[key] = false);
-  el.addEventListener('pointerleave', () => keys[key] = false);
+  const start = e => { e.preventDefault(); keys[key] = true; };
+  const end = e => { e.preventDefault(); keys[key] = false; };
+  el.addEventListener('touchstart', start, { passive: false });
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('touchcancel', end, { passive: false });
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', () => keys[key] = false);
 };
 bindHold('btnLeft', 'left'); bindHold('btnRight', 'right');
-document.getElementById('btnJump').addEventListener('pointerdown', e => { e.preventDefault(); doJump(); });
-document.getElementById('btnPower').addEventListener('pointerdown', e => { e.preventDefault(); doPower(); });
+const bindTap = (id, fn) => {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); fn(); }, { passive: false });
+  el.addEventListener('mousedown', e => { e.preventDefault(); fn(); });
+};
+bindTap('btnJump', doJump);
+bindTap('btnPower', doPower);
 
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
@@ -845,7 +865,8 @@ function loop(ts) {
   if (lastTs) {
     const dt = Math.min(0.04, (ts - lastTs) / 1000);
     if (mode === 'PLAYING') {
-      const viewW = canvas.width / (canvas.height / (ROWS * TS));
+      const s = getScale(canvas.width, canvas.height);
+      const viewW = canvas.width / s;
       update(dt, viewW);
       draw();
     }
